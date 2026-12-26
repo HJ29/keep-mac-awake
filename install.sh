@@ -48,6 +48,9 @@ main() {
 		exit 1
 	fi
 
+	local first_install=""
+	if [ ! -d "$APP" ]; then first_install=1; fi
+
 	# BASH_SOURCE is empty under `curl | bash`, so only a script run from a clone builds from source.
 	local root=""
 	if [ -n "${BASH_SOURCE[0]:-}" ]; then root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"; fi
@@ -61,6 +64,12 @@ main() {
 		INSTALL_CMD="$root/install.sh"
 	else
 		download
+	fi
+
+	# First install only, so an update never re-adds it for someone who removed it.
+	if [ -n "$first_install" ]; then
+		"$APP/Contents/MacOS/KeepMacAwake" --add-to-login-items \
+			|| echo "Couldn't add it to Login Items. Add KeepMacAwake under System Settings → General → Login Items." >&2
 	fi
 
 	local sudoers="$APP/Contents/Resources/install-sudoers.sh"

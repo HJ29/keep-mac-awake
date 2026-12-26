@@ -44,7 +44,7 @@ cd keep-mac-awake
 ./install.sh
 ```
 
-To update, run the install again. To open it whenever you log in, tick **Start at Login** in the menu. To remove it:
+To update, run the install again. It opens whenever you log in; to stop that, remove it under System Settings → General → Login Items. To uninstall it:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/HJ29/keep-mac-awake/main/uninstall.sh | bash

@@ -8,7 +8,6 @@ final class Controller: NSObject, NSMenuDelegate {
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private let toggleItem = NSMenuItem(title: "Keep Mac Awake", action: nil, keyEquivalent: "")
     private let displayItem = NSMenuItem(title: "Keep Screen Awake", action: nil, keyEquivalent: "")
-    private let loginItem = NSMenuItem(title: "Start at Login", action: nil, keyEquivalent: "")
     /// Dies with this process, so quitting always hands display sleep (and auto-lock) back to the system.
     private var displayAssertion = IOPMAssertionID(kIOPMNullAssertionID)
     private var timer: Timer?
@@ -28,9 +27,6 @@ final class Controller: NSObject, NSMenuDelegate {
         menu.addItem(displayItem)
 
         menu.addItem(.separator())
-        loginItem.target = self
-        loginItem.action = #selector(toggleLogin)
-        menu.addItem(loginItem)
         menu.addItem(NSMenuItem(title: "Quit",
                                 action: #selector(NSApplication.terminate(_:)),
                                 keyEquivalent: "q"))
@@ -40,11 +36,7 @@ final class Controller: NSObject, NSMenuDelegate {
         timer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in self?.refresh() }
     }
 
-    func menuWillOpen(_ menu: NSMenu) {
-        refresh()
-        // Read here, not in the 5-second poll: it asks a system service and only shows in the open menu.
-        loginItem.state = SMAppService.mainApp.status == .enabled ? .on : .off
-    }
+    func menuWillOpen(_ menu: NSMenu) { refresh() }
 
     private func run(_ path: String, _ args: [String]) -> (code: Int32, output: String) {
         let task = Process()
@@ -167,17 +159,6 @@ final class Controller: NSObject, NSMenuDelegate {
         refresh()
     }
 
-    @objc private func toggleLogin() {
-        let service = SMAppService.mainApp
-        do {
-            if service.status == .enabled { try service.unregister() } else { try service.register() }
-        } catch where service.status != .requiresApproval {
-            showFailure("Couldn't change Start at Login", error.localizedDescription)
-        } catch {}
-        // Turned off in System Settings: only the user can allow it again, and only there.
-        if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
-    }
-
     private func showFailure(_ message: String, _ detail: String) {
         let alert = NSAlert()
         alert.messageText = message
@@ -186,6 +167,12 @@ final class Controller: NSObject, NSMenuDelegate {
         NSApp.activate(ignoringOtherApps: true)
         alert.runModal()
     }
+}
+
+// Only the app can add itself to Login Items, so install.sh runs it with this flag once, on a first install.
+if CommandLine.arguments.contains("--add-to-login-items") {
+    try? SMAppService.mainApp.register()
+    exit(SMAppService.mainApp.status == .enabled ? 0 : 1)
 }
 
 let app = NSApplication.shared
