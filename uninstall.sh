@@ -15,4 +15,4 @@ if [ -e "$DEST" ]; then
 	osascript -e "do shell script \"rm -f $DEST\" with prompt \"Keep Mac Awake needs your password to remove its sleep permission.\" with administrator privileges" \
 		|| echo "Couldn't remove $DEST. Run: sudo rm $DEST" >&2
 fi
-echo "Keep Mac Awake removed. If you added it to Login Items, remove it there too."
+echo "Keep Mac Awake removed. If it is still listed in Login Items, remove it there too."
